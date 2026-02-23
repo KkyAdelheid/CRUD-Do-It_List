@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Do It List</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: Arial, sans-serif;
+  background-color: #1e0033;
+  color: #e6d6ff;
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.container {
+  width: 400px;
+  background-color: #32004d;
+  padding: 25px;
+  border-radius: 10px;
+}
+
+h1 {
+  text-align: center;
+  margin-bottom: 20px;
+  font-weight: normal;
+}
+
+
+.input-group {
+  display: flex;
+  margin-bottom: 15px;
+}
+
+input {
+  flex: 1;
+  padding: 8px;
+  border: 1px solid #5a2a80;
+  border-radius: 5px 0 0 5px;
+  background-color: #2a0044;
+  color: white;
+}
+
+.add-btn {
+  padding: 8px 12px;
+  border: 1px solid #5a2a80;
+  border-left: none;
+  border-radius: 0 5px 5px 0;
+  background-color: #7b2cbf;
+  color: white;
+  cursor: pointer;
+}
+
+
+.filters {
+  display: flex;
+  margin-bottom: 15px;
+}
+
+.filters button {
+  flex: 1;
+  padding: 6px;
+  border: 1px solid #5a2a80;
+  background-color: #3b0066;
+  color: #e6c9ff;
+  cursor: pointer;
+}
+
+.filters button.active {
+  background-color: #a855f7;
+  color: white;
+}
+
+
+ul {
+  list-style: none;
+}
+
+li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px;
+  margin-bottom: 8px;
+  background-color: #3b0066;
+  border-radius: 5px;
+}
+
+.completed span {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+.actions button {
+  margin-left: 5px;
+  padding: 4px 6px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.edit-btn {
+  background-color: #7b2cbf;
+  color: white;
+}
+
+.delete-btn {
+  background-color: #24003a;
+  color: #ff9edb;
+}
+
+
+.footer {
+  margin-top: 10px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+}
+
+.clear-btn {
+  background: none;
+  border: none;
+  color: #ff9edb;
+  cursor: pointer;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>DO IT LIST</h1>
+
+  <div class="input-group">
+    <input type="text" id="todoInput" placeholder="write something you can't ignore...">
+    <button class="add-btn" onclick="addTodo()">+</button>
+  </div>
+
+  <div class="filters">
+    <button onclick="setFilter('all')" class="active" id="filter-all">All🎃🎃</button>
+    <button onclick="setFilter('active')" id="filter-active">Alive🫀🫀</button>
+    <button onclick="setFilter('completed')" id="filter-completed">Ghosted👻👻</button>
+  </div>
+
+  <ul id="todoList"></ul>
+
+  <div class="footer">
+    <span id="taskCount"></span>
+    <button class="clear-btn" onclick="clearCompleted()">erase the ghosts</button>
+  </div>
+</div>
+
+<script>
+let todos = JSON.parse(localStorage.getItem("todos")) || [];
+let currentFilter = "all";
+
+function saveTodos() {
+  localStorage.setItem("todos", JSON.stringify(todos));
+}
+
+function renderTodos() {
+  const list = document.getElementById("todoList");
+  list.innerHTML = "";
+
+  let filtered = todos.filter(todo => {
+    if (currentFilter === "active") return !todo.completed;
+    if (currentFilter === "completed") return todo.completed;
+    return true;
+  });
+
+  filtered.forEach(todo => {
+    const realIndex = todos.indexOf(todo);
+
+    const li = document.createElement("li");
+    if (todo.completed) li.classList.add("completed");
+
+    const left = document.createElement("div");
+
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = todo.completed;
+    checkbox.onclick = () => toggleComplete(realIndex);
+
+    const span = document.createElement("span");
+    span.textContent = todo.text;
+
+    left.appendChild(checkbox);
+    left.appendChild(span);
+
+    const actions = document.createElement("div");
+    actions.className = "actions";
+
+    const editBtn = document.createElement("button");
+    editBtn.textContent = "edit";
+    editBtn.className = "edit-btn";
+    editBtn.onclick = () => editTodo(realIndex);
+
+    const deleteBtn = document.createElement("button");
+    deleteBtn.textContent = "x";
+    deleteBtn.className = "delete-btn";
+    deleteBtn.onclick = () => deleteTodo(realIndex);
+
+    actions.appendChild(editBtn);
+    actions.appendChild(deleteBtn);
+
+    li.appendChild(left);
+    li.appendChild(actions);
+    list.appendChild(li);
+  });
+
+  document.getElementById("taskCount").textContent =
+    todos.filter(t => !t.completed).length + " still breathing🫁🫁";
+}
+
+function addTodo() {
+  const input = document.getElementById("todoInput");
+  const text = input.value.trim();
+
+  if (text === "") return;
+
+  todos.push({ text, completed: false });
+  input.value = "";
+  saveTodos();
+  renderTodos();
+}
+
+function editTodo(index) {
+  const newText = prompt("rewrite it:", todos[index].text);
+  if (!newText || newText.trim() === "") return;
+
+  todos[index].text = newText.trim();
+  saveTodos();
+  renderTodos();
+}
+
+function toggleComplete(index) {
+  todos[index].completed = !todos[index].completed;
+  saveTodos();
+  renderTodos();
+}
+
+function deleteTodo(index) {
+  todos.splice(index, 1);
+  saveTodos();
+  renderTodos();
+}
+
+function clearCompleted() {
+  todos = todos.filter(todo => !todo.completed);
+  saveTodos();
+  renderTodos();
+}
+
+function setFilter(filter) {
+  currentFilter = filter;
+
+  document.querySelectorAll(".filters button")
+    .forEach(btn => btn.classList.remove("active"));
+
+  document.getElementById("filter-" + filter).classList.add("active");
+
+  renderTodos();
+}
+
+renderTodos();
+</script>
+
+</body>
+</html>
