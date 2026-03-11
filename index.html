@@ -159,118 +159,121 @@ li {
 </div>
 
 <script>
-let todos = JSON.parse(localStorage.getItem("todos")) || [];
-let currentFilter = "all";
+let todos = []
+let currentFilter = "all"
 
-function saveTodos() {
-  localStorage.setItem("todos", JSON.stringify(todos));
+const API = "http://localhost:3000/api/todos"
+
+async function loadTodos() {
+  const res = await fetch(API)
+  const data = await res.json()
+
+  todos = data
+  renderTodos()
 }
 
 function renderTodos() {
-  const list = document.getElementById("todoList");
-  list.innerHTML = "";
+  const list = document.getElementById("todoList")
+  list.innerHTML = ""
 
   let filtered = todos.filter(todo => {
-    if (currentFilter === "active") return !todo.completed;
-    if (currentFilter === "completed") return todo.completed;
-    return true;
-  });
+    if (currentFilter === "active") return !todo.completed
+    if (currentFilter === "completed") return todo.completed
+    return true
+  })
 
   filtered.forEach(todo => {
-    const realIndex = todos.indexOf(todo);
 
-    const li = document.createElement("li");
-    if (todo.completed) li.classList.add("completed");
+    const li = document.createElement("li")
+    if (todo.completed) li.classList.add("completed")
 
-    const left = document.createElement("div");
+    const left = document.createElement("div")
 
-    const checkbox = document.createElement("input");
-    checkbox.type = "checkbox";
-    checkbox.checked = todo.completed;
-    checkbox.onclick = () => toggleComplete(realIndex);
+    const checkbox = document.createElement("input")
+    checkbox.type = "checkbox"
+    checkbox.checked = todo.completed
+    checkbox.onclick = () => toggleComplete(todo.id)
 
-    const span = document.createElement("span");
-    span.textContent = todo.text;
+    const span = document.createElement("span")
+    span.textContent = todo.text
 
-    left.appendChild(checkbox);
-    left.appendChild(span);
+    left.appendChild(checkbox)
+    left.appendChild(span)
 
-    const actions = document.createElement("div");
-    actions.className = "actions";
+    const actions = document.createElement("div")
+    actions.className = "actions"
 
-    const editBtn = document.createElement("button");
-    editBtn.textContent = "edit";
-    editBtn.className = "edit-btn";
-    editBtn.onclick = () => editTodo(realIndex);
+    const deleteBtn = document.createElement("button")
+    deleteBtn.textContent = "x"
+    deleteBtn.className = "delete-btn"
+    deleteBtn.onclick = () => deleteTodo(todo.id)
 
-    const deleteBtn = document.createElement("button");
-    deleteBtn.textContent = "x";
-    deleteBtn.className = "delete-btn";
-    deleteBtn.onclick = () => deleteTodo(realIndex);
+    actions.appendChild(deleteBtn)
 
-    actions.appendChild(editBtn);
-    actions.appendChild(deleteBtn);
-
-    li.appendChild(left);
-    li.appendChild(actions);
-    list.appendChild(li);
-  });
+    li.appendChild(left)
+    li.appendChild(actions)
+    list.appendChild(li)
+  })
 
   document.getElementById("taskCount").textContent =
-    todos.filter(t => !t.completed).length + " still breathing🫁🫁";
+    todos.filter(t => !t.completed).length + " still breathing🫁🫁"
 }
 
-function addTodo() {
-  const input = document.getElementById("todoInput");
-  const text = input.value.trim();
+async function addTodo() {
 
-  if (text === "") return;
+  const input = document.getElementById("todoInput")
+  const text = input.value.trim()
 
-  todos.push({ text, completed: false });
-  input.value = "";
-  saveTodos();
-  renderTodos();
+  if (text === "") return
+
+  await fetch(API, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ text })
+  })
+
+  input.value = ""
+  loadTodos()
 }
 
-function editTodo(index) {
-  const newText = prompt("rewrite it:", todos[index].text);
-  if (!newText || newText.trim() === "") return;
+async function deleteTodo(id) {
 
-  todos[index].text = newText.trim();
-  saveTodos();
-  renderTodos();
+  await fetch(`${API}/${id}`, {
+    method: "DELETE"
+  })
+
+  loadTodos()
 }
 
-function toggleComplete(index) {
-  todos[index].completed = !todos[index].completed;
-  saveTodos();
-  renderTodos();
-}
+async function toggleComplete(id) {
 
-function deleteTodo(index) {
-  todos.splice(index, 1);
-  saveTodos();
-  renderTodos();
+  await fetch(`${API}/${id}/toggle`, {
+    method: "PUT"
+  })
+
+  loadTodos()
 }
 
 function clearCompleted() {
-  todos = todos.filter(todo => !todo.completed);
-  saveTodos();
-  renderTodos();
+  todos.filter(t => t.completed)
+       .forEach(t => deleteTodo(t.id))
 }
 
 function setFilter(filter) {
-  currentFilter = filter;
+
+  currentFilter = filter
 
   document.querySelectorAll(".filters button")
-    .forEach(btn => btn.classList.remove("active"));
+  .forEach(btn => btn.classList.remove("active"))
 
-  document.getElementById("filter-" + filter).classList.add("active");
+  document.getElementById("filter-" + filter).classList.add("active")
 
-  renderTodos();
+  renderTodos()
 }
 
-renderTodos();
+loadTodos()
 </script>
 
 </body>
